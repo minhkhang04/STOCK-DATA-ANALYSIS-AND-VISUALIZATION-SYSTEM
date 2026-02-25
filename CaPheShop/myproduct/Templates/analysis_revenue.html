@@ -1,0 +1,91 @@
+<!-- {% if result %}
+  <h2>Kết quả phân tích yếu tố ảnh hưởng đến doanh thu</h2>
+
+  <table class="table table-bordered">
+    <thead>
+      <tr>
+        <th>Yếu Tố</th>
+        <th>Hệ Số</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for row in result %}
+      <tr>
+        <td>{{ row.YeuTo }}</td>
+        <td>{{ row.HeSo }}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+
+  <h3>Biểu đồ hệ số ảnh hưởng (Top 10)</h3>
+  <img src="/static/revenue_analysis.png" alt="Biểu đồ phân tích" class="img-fluid">
+{% else %}
+  <p>Không tìm thấy kết quả phân tích.</p>
+{% endif %} -->
+
+
+
+{% block content %}
+  <h2>Phân tích yếu tố ảnh hưởng đến Doanh thu</h2>
+
+  {% if result %}
+    <table class="table table-bordered">
+      <thead>
+        <tr>
+          <th>Yếu tố</th>
+          <th>Hệ số</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for row in result %}
+          <tr>
+            <td>{{ row.YeuTo }}</td>
+            <td>{{ row.HeSo|floatformat:2 }}</td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+
+    <!-- Chèn dữ liệu JSON an toàn -->
+    {{ result|json_script:"analysisData" }}
+
+    <!-- Biểu đồ bar chart bằng Chart.js -->
+    <canvas id="revenueChart" height="200"></canvas>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script>
+      // Lấy dữ liệu JSON an toàn từ Django
+      const analysisData = JSON.parse(document.getElementById('analysisData').textContent);
+
+      const labels = analysisData.map(row => row.YeuTo);
+      const data = analysisData.map(row => row.HeSo);
+
+      const ctx = document.getElementById('revenueChart').getContext('2d');
+      new Chart(ctx, {
+        type: 'bar',
+        data: {
+          labels: labels,
+          datasets: [{
+            label: 'Hệ số',
+            data: data,
+            backgroundColor: 'rgba(75, 192, 192, 0.2)',
+            borderColor: 'rgba(75, 192, 192, 1)',
+            borderWidth: 1
+          }]
+        },
+        options: {
+          responsive: true,
+          scales: {
+            y: {
+              beginAtZero: true
+            }
+          }
+        }
+      });
+    </script>
+
+  {% else %}
+    <p>Không có dữ liệu phân tích.</p>
+  {% endif %}
+{% endblock %}
+

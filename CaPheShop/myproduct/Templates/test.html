@@ -1,0 +1,148 @@
+{% block content %}
+  <style>
+    /* Container cho toàn bộ nội dung */
+    .analysis-container {
+      max-width: 1000px;
+      margin: 40px auto;
+      background-color: #f8f9fa;
+      padding: 25px;
+      border-radius: 12px;
+      box-shadow: 0 4px 16px rgba(0, 0, 0, 0.1);
+    }
+
+    /* Tiêu đề */
+    .analysis-container h2 {
+      text-align: center;
+      font-size: 2rem;
+      color: #007bff;
+      margin-bottom: 30px;
+    }
+
+    /* Bảng dữ liệu */
+    .analysis-table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-bottom: 40px;
+      font-size: 1rem;
+    }
+
+    .analysis-table thead {
+      background-color: #007bff;
+      color: white;
+    }
+
+    .analysis-table th, .analysis-table td {
+      padding: 12px 15px;
+      text-align: center;
+      border: 1px solid #dee2e6;
+    }
+
+    .analysis-table tbody tr:nth-child(even) {
+      background-color: #f1f5fb;
+    }
+
+    .analysis-table tbody tr:hover {
+      background-color: #e2edff;
+    }
+
+    /* Canvas biểu đồ */
+    #revenueChart {
+      width: 100% !important;
+      height: 450px !important; /* Chiều cao phù hợp */
+    }
+
+    /* Thông báo khi không có dữ liệu */
+    .no-data {
+      text-align: center;
+      font-size: 1.2rem;
+      color: #dc3545;
+    }
+  </style>
+
+  <div class="analysis-container">
+    <h2>Phân tích Yếu tố ảnh hưởng đến Doanh thu</h2>
+
+    {% if result %}
+      <table class="analysis-table">
+        <thead>
+          <tr>
+            <th>Yếu tố</th>
+            <th>Hệ số</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for row in result %}
+            <tr>
+              <td>{{ row.YeuTo }}</td>
+              <td>{{ row.HeSo|floatformat:2 }}</td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+
+      <!-- Chèn dữ liệu JSON -->
+      {{ result|json_script:"analysisData" }}
+
+      <!-- Biểu đồ Chart.js -->
+      <canvas id="revenueChart"></canvas>
+
+      <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+      <script>
+        const analysisData = JSON.parse(document.getElementById('analysisData').textContent);
+
+        const labels = analysisData.map(item => item.YeuTo);
+        const data = analysisData.map(item => item.HeSo);
+
+        const ctx = document.getElementById('revenueChart').getContext('2d');
+        new Chart(ctx, {
+          type: 'bar',
+          data: {
+            labels: labels,
+            datasets: [{
+              label: 'Hệ số ảnh hưởng',
+              data: data,
+              backgroundColor: data.map(value => value >= 0 ? 'rgba(54, 162, 235, 0.5)' : 'rgba(255, 99, 132, 0.5)'),
+              borderColor: data.map(value => value >= 0 ? 'rgba(54, 162, 235, 1)' : 'rgba(255, 99, 132, 1)'),
+              borderWidth: 1,
+              borderRadius: 6
+            }]
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            scales: {
+              y: {
+                beginAtZero: true,
+                title: {
+                  display: true,
+                  text: 'Hệ số'
+                }
+              },
+              x: {
+                title: {
+                  display: true,
+                  text: 'Yếu tố'
+                }
+              }
+            },
+            plugins: {
+              legend: {
+                display: false
+              },
+              tooltip: {
+                callbacks: {
+                  label: function(context) {
+                    return `Hệ số: ${context.parsed.y}`;
+                  }
+                }
+              }
+            }
+          }
+        });
+      </script>
+
+    {% else %}
+      <p class="no-data">Không có dữ liệu phân tích.</p>
+    {% endif %}
+  </div>
+{% endblock %}

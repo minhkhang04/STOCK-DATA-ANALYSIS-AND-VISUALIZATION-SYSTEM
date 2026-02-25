@@ -1,0 +1,89 @@
+{% block content %}
+<div class="container py-4">
+  <h2 class="text-center text-primary mb-4">📊 Phân tích xu hướng giá theo từng sản phẩm</h2>
+
+  {% for sell_id, data in result.items %}
+    <div class="card shadow-sm mb-4 border-0 rounded-4">
+      <div class="card-body">
+        <h5 class="card-title text-info">🛒 Sản phẩm: <strong>{{ sell_id }}</strong></h5>
+
+        {% if data.error %}
+          <p class="text-danger">⚠️ Lỗi: {{ data.error }}</p>
+        {% else %}
+          <p><strong>📌 Kết luận:</strong> {{ data.trend_text }}</p>
+          <p><strong>Hệ số:</strong> {{ data.coef_day }} &nbsp; | &nbsp; <strong>p-value:</strong> {{ data.p_day }}</p>
+          <div style="height:300px">
+            <canvas id="chart-{{ sell_id }}"></canvas>
+          </div>
+        {% endif %}
+      </div>
+    </div>
+  {% endfor %}
+</div>
+
+<!-- Chart.js CDN -->
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+
+<script>
+  const chartData = {{ result|safe }};
+
+  for (const [sell_id, data] of Object.entries(chartData)) {
+    if (data.daily_price_data) {
+      const ctx = document.getElementById(`chart-${sell_id}`).getContext('2d');
+
+      // Tạo gradient màu nền mờ
+      const gradient = ctx.createLinearGradient(0, 0, 0, 300);
+      gradient.addColorStop(0, 'rgba(54, 162, 235, 0.3)');
+      gradient.addColorStop(1, 'rgba(54, 162, 235, 0)');
+
+      new Chart(ctx, {
+        type: 'line',
+        data: {
+          labels: data.daily_price_data.dates,
+          datasets: [{
+            label: 'Giá theo ngày',
+            data: data.daily_price_data.prices,
+            borderColor: 'rgba(54, 162, 235, 1)',
+            backgroundColor: gradient,
+            tension: 0.4, // độ cong
+            fill: true,
+            pointRadius: 2,
+            pointHoverRadius: 5
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: {
+            legend: {
+              display: false
+            },
+            tooltip: {
+              mode: 'index',
+              intersect: false
+            },
+            title: {
+              display: true,
+              text: `📈 Biểu đồ giá của sản phẩm ${sell_id}`,
+              font: { size: 16 }
+            }
+          },
+          scales: {
+            x: {
+              title: { display: true, text: 'Ngày' },
+              ticks: {
+                autoSkip: true,
+                maxTicksLimit: 10
+              }
+            },
+            y: {
+              title: { display: true, text: 'Giá (VNĐ)' },
+              beginAtZero: false
+            }
+          }
+        }
+      });
+    }
+  }
+</script>
+{% endblock %}

@@ -1,0 +1,256 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <title>Phân Tích Dữ Liệu</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+    <style>
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #e0f7fa, #f0f4f8);
+            margin: 0;
+            padding: 20px;
+        }
+        .container {
+            max-width: 900px;
+            margin: 40px auto;
+            background: #fff;
+            padding: 30px;
+            border-radius: 12px;
+            box-shadow: 0 8px 16px rgba(0,0,0,0.1);
+        }
+        h1 {
+            text-align: center;
+            color: #333;
+        }
+        .form-section {
+            text-align: center;
+            margin-bottom: 30px;
+        }
+        .form-section label {
+            display: block;
+            margin: 10px 0 5px;
+            font-weight: bold;
+        }
+        .form-section input[type="file"] {
+            padding: 8px;
+            border: 1px solid #ccc;
+            border-radius: 5px;
+            width: 60%;
+            margin-bottom: 10px;
+        }
+        .button-group {
+            margin-top: 20px;
+        }
+        .button-group button {
+            padding: 10px 20px;
+            margin: 0 10px;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+            font-weight: bold;
+            color: #fff;
+            transition: background 0.3s;
+        }
+        .upload-btn {
+            background: #2196F3;
+        }
+        .upload-btn:hover {
+            background: #1976D2;
+        }
+        .analyze-btn {
+            background: #4CAF50;
+        }
+        .analyze-btn:hover {
+            background: #388E3C;
+        }
+        .notification {
+            text-align: center;
+            padding: 10px;
+            border-radius: 5px;
+            margin-top: 20px;
+            font-weight: bold;
+        }
+        .success {
+            background-color: #d4edda;
+            color: #155724;
+            border: 1px solid #c3e6cb;
+        }
+        .error {
+            background-color: #f8d7da;
+            color: #721c24;
+            border: 1px solid #f5c6cb;
+        }
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 10px;
+        }
+        table, th, td {
+            border: 1px solid #ccc;
+        }
+        th, td {
+            padding: 6px;
+            text-align: center;
+        }
+        .result-section {
+            background: #f1f8e9;
+            padding: 15px;
+            margin-top: 30px;
+            border-radius: 8px;
+            color: #33691e;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>Phân Tích Dữ Liệu</h1>
+
+        {% if error %}
+            <div class="notification error">{{ error }}</div>
+        {% endif %}
+
+        <div class="form-section">
+            <!-- Form upload 3 file -->
+            <form id="upload-form" method="POST" enctype="multipart/form-data">
+                {% csrf_token %}
+                <label>Chọn file Calendar CSV:</label>
+                <input type="file" name="calendar_file" required>
+
+                <label>Chọn file Store CSV:</label>
+                <input type="file" name="store_file" required>
+
+                <label>Chọn file Sell CSV:</label>
+                <input type="file" name="sell_file" required>
+
+                <div class="button-group">
+                    <button type="submit" class="upload-btn">Tải Lên và Phân Tích</button>
+                </div>
+            </form>
+
+        </div>
+
+        
+
+       <!-- <div class="analysis-result">
+            <h2>Kết quả phân tích</h2>
+            {% if analysis_result.error %}
+                <p style="color:red;">Lỗi: {{ analysis_result.error }}</p>
+            {% else %}
+                <p>Intercept: {{ analysis_result.intercept }}</p>
+                <p>Coef: {{ analysis_result.coef }}</p>
+                <p>MSE: {{ analysis_result.mse }}</p>
+                <p>R²: {{ analysis_result.r2 }}</p>
+                <p>Kết luận: {{ analysis_result.conclusion }}</p>
+            {% endif %}
+        </div> -->
+        <!-- <div class="col-md-3 mb-3">
+        <div class="analysis-result p-3 border rounded">
+            <h2>Kết quả phân tích</h2>
+            {% if analysis_result.error %}
+                <p style="color:red;">Lỗi: {{ analysis_result.error }}</p>
+            {% else %}
+                <p>Intercept: {{ analysis_result.intercept }}</p>
+                <p>Coef: {{ analysis_result.coef }}</p>
+                <p>MSE: {{ analysis_result.mse }}</p>
+                <p>R²: {{ analysis_result.r2 }}</p>
+                <p>Kết luận: {{ analysis_result.conclusion }}</p>
+            {% endif %}
+        </div>
+    </div> -->
+       <!-- <div class="row">
+
+            <div class="col-md-3 mb-3">
+                <div class="analysis-result p-3 border rounded">
+                
+                        {% if analysis_result_summary %}
+                            <h2>Kết quả phân tích</h2>
+                            <ul>
+                                {% for result in analysis_result_summary %}
+                                    <li>
+                                        {{ result.title }}
+                                        <a href="{% url 'analysis_detail' result.key %}" class="btn btn-primary">Xem chi tiết</a>
+                                    </li>
+                                {% endfor %}
+                            </ul>
+                        {% endif %}
+                </div>
+            </div>
+        </div> -->
+
+      
+<div class="container my-5">
+    {% if analysis_result_summary %}
+        <h2 class="mb-4 text-center">Kết quả phân tích</h2>
+        <div class="row g-3">
+            {% for result in analysis_result_summary %}
+                <div class="col-md-4">
+                    <div class="analysis-card p-3 border rounded-3 d-flex flex-column align-items-center text-center">
+                        <h5 class="mb-3 title" title="{{ result.title }}">{{ result.title }}</h5>
+                        <a href="{% url 'analysis_detail' result.key %}" class="btn btn-primary btn-sm">Xem chi tiết</a>
+                    </div>
+                </div>
+                {% if forloop.counter|divisibleby:3 and not forloop.last %}
+                    </div><div class="row g-3">
+                {% endif %}
+            {% endfor %}
+        </div>
+    {% else %}
+        <div class="alert alert-warning text-center">
+            Không có kết quả phân tích để hiển thị.
+        </div>
+    {% endif %}
+</div>
+
+<style>
+.analysis-card {
+    background-color: #ffffff;
+    box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+    transition: all 0.3s ease;
+    min-height: 120px;
+    max-width: 100%;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    padding: 15px;
+}
+.analysis-card:hover {
+    box-shadow: 0 4px 8px rgba(0, 0, 0, 0.2);
+    transform: translateY(-2px);
+}
+.title {
+    font-size: 1.1rem;
+    color: #343a40;
+    margin-bottom: 10px;
+    overflow: hidden;
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2; /* Vendor prefix cho WebKit */
+    line-clamp: 2; /* Thuộc tính chuẩn */
+    line-height: 1.4;
+    max-height: 3.2rem; /* 2 dòng * 1.6rem */
+    width: 100%;
+    text-overflow: ellipsis;
+}
+.btn-primary {
+    font-size: 0.9rem;
+    padding: 0.4rem 1rem;
+    white-space: nowrap;
+}
+@media (max-width: 768px) {
+    .analysis-card {
+        min-height: 100px;
+        padding: 10px;
+    }
+    .title {
+        font-size: 1rem;
+        max-height: 2.8rem;
+    }
+}
+</style>
+
+
+    </div>
+</body>
+</html>

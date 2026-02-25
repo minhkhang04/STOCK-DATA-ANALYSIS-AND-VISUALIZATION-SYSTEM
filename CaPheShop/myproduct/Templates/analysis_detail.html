@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <title>Chi tiết phân tích</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+    <style>
+        body {
+            background-color: #f8f9fa;
+            padding: 2rem;
+        }
+        .card {
+            border-radius: 12px;
+            box-shadow: 0 4px 10px rgba(0,0,0,0.1);
+        }
+        h1 {
+            font-size: 2rem;
+            font-weight: bold;
+            margin-bottom: 1rem;
+        }
+        .btn-custom {
+            background-color: #6c757d;
+            color: white;
+            border-radius: 8px;
+        }
+        .btn-custom:hover {
+            background-color: #5a6268;
+        }
+        .stat-box {
+            background-color: #e9ecef;
+            padding: 0.8rem 1.2rem;
+            border-radius: 8px;
+            margin-bottom: 1rem;
+        }
+        .conclusion {
+            font-weight: bold;
+            color: #2c3e50;
+            font-size: 1.2rem;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="card p-4">
+            <h1 class="text-center">Chi tiết phân tích: {{ analysis_key|title }}</h1>
+
+            {% if error %}
+                <div class="alert alert-danger text-center" role="alert">
+                    {{ error }}
+                </div>
+            {% else %}
+                <div class="mt-4">
+                    <h5>Kết quả phân tích:</h5>
+                    <div class="stat-box">
+                        <p><strong>Hệ số chặn (Intercept):</strong> {{ result.intercept }}</p>
+                        <p><strong>Hệ số góc (Coef):</strong> {{ result.coef }}</p>
+                        <p><strong>Mean Squared Error (MSE):</strong> {{ result.mse }}</p>
+                        <p><strong>Hệ số xác định (R²):</strong> {{ result.r2 }}</p>
+                        <p class="conclusion"><strong>Kết luận:</strong> {{ result.conclusion }}</p>
+                    </div>
+
+                    <h5>Ý nghĩa của các chỉ số:</h5>
+                    <ul>
+                        <li><strong>Intercept:</strong> Giá trị dự đoán trung bình khi tất cả biến độc lập = 0.</li>
+                        <li><strong>Coef:</strong> Mức thay đổi trung bình của biến phụ thuộc khi biến độc lập tăng 1 đơn vị.</li>
+                        <li><strong>MSE:</strong> Trung bình bình phương sai số giữa giá trị thực tế và giá trị dự đoán. MSE càng nhỏ, mô hình càng chính xác.</li>
+                        <li><strong>R² (Hệ số xác định):</strong> Phản ánh mức độ giải thích của mô hình đối với dữ liệu. R² càng gần 1, mô hình càng tốt.</li>
+                        <li><strong>Kết luận:</strong> Nhận định chính về xu hướng mua hàng theo giới tính.</li>
+                    </ul>
+                </div>
+            {% endif %}
+
+            <div class="text-center mt-4">
+                <a href="{% url 'analysis' %}" class="btn btn-custom">
+                    Quay lại trang phân tích
+                </a>
+            </div>
+        </div>
+    </div>
+</body>
+</html>

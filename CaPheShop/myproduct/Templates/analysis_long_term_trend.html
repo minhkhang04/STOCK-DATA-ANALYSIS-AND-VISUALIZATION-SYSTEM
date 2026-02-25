@@ -1,0 +1,149 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Phân Tích Xu Hướng Dài Hạn</title>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css">
+    <style>
+        body {
+            background-color: #f8f9fa;
+            font-family: Arial, sans-serif;
+        }
+        .chart-container {
+            background: #fff;
+            padding: 20px;
+            border-radius: 8px;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+            margin-bottom: 20px;
+            max-width: 100%;
+        }
+        h2 {
+            color: #343a40;
+            font-weight: 600;
+            font-size: 1.5rem;
+            margin-bottom: 15px;
+        }
+        canvas {
+            width: 100% !important;
+            height: auto !important;
+            max-height: 400px !important;
+        }
+        .regression-table-container {
+            max-height: 400px;
+            overflow-y: auto;
+            margin-top: 20px;
+        }
+        .alert {
+            margin-top: 20px;
+        }
+        @media (max-width: 768px) {
+            .chart-container {
+                padding: 15px;
+            }
+            h2 {
+                font-size: 1.2rem;
+            }
+            canvas {
+                max-height: 300px !important;
+            }
+            .regression-table-container {
+                max-height: 300px;
+            }
+        }
+    </style>
+</head>
+<body class="container my-4">
+    <h1 class="mb-4 text-center">Phân tích xu hướng dài hạn</h1>
+
+    <!-- Biểu đồ xu hướng số lượng bán (Line Chart) -->
+    <div class="chart-container">
+        <h2>Xu hướng số lượng bán hàng theo thời gian</h2>
+        <canvas id="trendChart"></canvas>
+    </div>
+
+    <!-- Kết quả hồi quy tuyến tính -->
+    <div class="chart-container">
+        <h2>Kết quả hồi quy tuyến tính</h2>
+        {% if result.regression_summary.error %}
+            <div class="alert alert-danger">{{ result.regression_summary.error }}</div>
+        {% else %}
+            <!-- Biểu đồ phân tán cho dữ liệu thực tế và dự đoán -->
+            <canvas id="regressionChart"></canvas>
+            <!-- Bảng tóm tắt hồi quy -->
+            <div class="regression-table-container">
+                {{ result.regression_summary.summary_html|safe }}
+            </div>
+        {% endif %}
+    </div>
+
+    <!-- Nhúng dữ liệu JSON bằng json_script -->
+    {{ result.trend_data|json_script:"trendData" }}
+    {{ result.regression_summary|json_script:"regressionData" }}
+
+    <!-- Tải Chart.js và script để vẽ biểu đồ -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+    <script>
+        // Lấy dữ liệu từ các thẻ script
+        const trendData = JSON.parse(document.getElementById('trendData').textContent);
+        const regressionData = JSON.parse(document.getElementById('regressionData').textContent);
+
+        // Biểu đồ xu hướng số lượng bán (Line Chart)
+        new Chart(document.getElementById('trendChart'), {
+            type: 'line',
+            data: {
+                labels: trendData.labels,
+                datasets: [{
+                    label: 'Tổng số lượng bán',
+                    data: trendData.quantities,
+                    borderColor: '#36a2eb',
+                    fill: false
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                scales: {
+                    x: { title: { display: true, text: 'Ngày' } },
+                    y: { title: { display: true, text: 'Tổng số lượng bán' } }
+                },
+                plugins: {
+                    legend: { position: 'top' }
+                }
+            }
+        });
+
+        // Biểu đồ hồi quy tuyến tính (Scatter Chart)
+        if (!regressionData.error) {
+            new Chart(document.getElementById('regressionChart'), {
+                type: 'scatter',
+                data: {
+                    labels: regressionData.labels,
+                    datasets: [
+                        {
+                            label: 'Thực tế',
+                            data: regressionData.actual.map((y, i) => ({ x: i, y: y })),
+                            backgroundColor: '#36a2eb'
+                        },
+                        {
+                            label: 'Dự đoán',
+                            data: regressionData.predicted.map((y, i) => ({ x: i, y: y })),
+                            backgroundColor: '#ff6384'
+                        }
+                    ]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    scales: {
+                        x: { title: { display: true, text: 'Ngày' } },
+                        y: { title: { display: true, text: 'Số lượng bán' } }
+                    },
+                    plugins: {
+                        legend: { position: 'top' }
+                    }
+                }
+            });
+        }
+    </script>
+</body>
+</html>

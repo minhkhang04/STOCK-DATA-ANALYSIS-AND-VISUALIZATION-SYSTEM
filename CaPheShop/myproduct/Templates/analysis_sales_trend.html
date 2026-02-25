@@ -1,0 +1,236 @@
+<!-- templates/analysis_sales_trend.html -->
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Phân Tích Doanh Số</title>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css">
+    <style>
+        body {
+            background-color: #f8f9fa;
+            font-family: Arial, sans-serif;
+        }
+        .chart-container {
+            background: #fff;
+            padding: 20px;
+            border-radius: 8px;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+            margin-bottom: 20px;
+            max-width: 100%;
+        }
+        h2 {
+            color: #343a40;
+            font-weight: 600;
+            font-size: 1.5rem;
+            margin-bottom: 15px;
+        }
+        canvas {
+            width: 100% !important;
+            height: auto !important;
+        }
+        /* Giới hạn kích thước cho biểu đồ hình tròn */
+        .pie-chart-container canvas {
+            max-width: 300px !important;
+            max-height: 300px !important;
+            margin: 0 auto;
+        }
+        /* Giới hạn kích thước cho các biểu đồ khác */
+        .chart-container canvas {
+            max-height: 400px !important;
+        }
+        .alert {
+            margin-top: 20px;
+        }
+        /* Đảm bảo bố cục responsive */
+        @media (max-width: 768px) {
+            .chart-container {
+                padding: 15px;
+            }
+            h2 {
+                font-size: 1.2rem;
+            }
+            .pie-chart-container canvas {
+                max-width: 250px !important;
+                max-height: 250px !important;
+            }
+            .chart-container canvas {
+                max-height: 300px !important;
+            }
+        }
+    </style>
+</head>
+<body class="container my-4">
+    <h1 class="mb-4 text-center">Kết quả phân tích doanh số</h1>
+
+    <!-- Thống kê nhiệt độ và số lượng bán (Biểu đồ đường) -->
+    <div class="chart-container">
+        <h2>Thống kê nhiệt độ và số lượng bán</h2>
+        <canvas id="tempQuantityChart"></canvas>
+    </div>
+
+    <!-- Tỷ lệ ngày lễ (Biểu đồ tròn) -->
+    <div class="chart-container pie-chart-container">
+        <h2>Tỷ lệ ngày lễ</h2>
+        <canvas id="holidayRatioChart"></canvas>
+    </div>
+
+    <!-- Thống kê số lượng bán theo ngày lễ (Biểu đồ cột) -->
+    <div class="chart-container">
+        <h2>Thống kê số lượng bán theo ngày lễ</h2>
+        <canvas id="quantityByHolidayChart"></canvas>
+    </div>
+
+    <!-- Tỷ lệ bán chạy theo ngày lễ (Biểu đồ tròn) -->
+    <div class="chart-container pie-chart-container">
+        <h2>Tỷ lệ bán chạy theo ngày lễ</h2>
+        <canvas id="bestsellerRateChart"></canvas>
+    </div>
+
+    <!-- Kết quả hồi quy tuyến tính (Biểu đồ phân tán) -->
+    <div class="chart-container">
+        <h2>Kết quả hồi quy tuyến tính</h2>
+        {% if result.regression_summary.error %}
+            <div class="alert alert-danger">{{ result.regression_summary.error }}</div>
+        {% else %}
+            <canvas id="regressionChart"></canvas>
+        {% endif %}
+    </div>
+
+    <!-- Nhúng dữ liệu JSON bằng json_script -->
+    {{ result.temp_quantity_stats|json_script:"tempQuantityData" }}
+    {{ result.holiday_ratio|json_script:"holidayRatioData" }}
+    {{ result.quantity_stats_by_holiday|json_script:"quantityByHolidayData" }}
+    {{ result.bestseller_rate_by_holiday|json_script:"bestsellerRateData" }}
+    {{ result.regression_summary|json_script:"regressionData" }}
+
+    <!-- Tải Chart.js và script để vẽ biểu đồ -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+    <script>
+        // Lấy dữ liệu từ các thẻ script
+        const tempQuantityData = JSON.parse(document.getElementById('tempQuantityData').textContent);
+        const holidayRatioData = JSON.parse(document.getElementById('holidayRatioData').textContent);
+        const quantityByHolidayData = JSON.parse(document.getElementById('quantityByHolidayData').textContent);
+        const bestsellerRateData = JSON.parse(document.getElementById('bestsellerRateData').textContent);
+        const regressionData = JSON.parse(document.getElementById('regressionData').textContent);
+
+        // Biểu đồ nhiệt độ và số lượng bán (Line Chart)
+        new Chart(document.getElementById('tempQuantityChart'), {
+            type: 'line',
+            data: {
+                labels: tempQuantityData.labels,
+                datasets: [
+                    {
+                        label: 'Nhiệt độ (°C)',
+                        data: tempQuantityData.temperatures,
+                        borderColor: '#ff6384',
+                        fill: false,
+                        yAxisID: 'y1'
+                    },
+                    {
+                        label: 'Số lượng bán',
+                        data: tempQuantityData.quantities,
+                        borderColor: '#36a2eb',
+                        fill: false,
+                        yAxisID: 'y2'
+                    }
+                ]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                scales: {
+                    y1: { position: 'left', title: { display: true, text: 'Nhiệt độ (°C)' } },
+                    y2: { position: 'right', title: { display: true, text: 'Số lượng bán' } }
+                },
+                plugins: {
+                    legend: { position: 'top' }
+                }
+            }
+        });
+
+        // Biểu đồ tỷ lệ ngày lễ (Pie Chart)
+        new Chart(document.getElementById('holidayRatioChart'), {
+            type: 'pie',
+            data: {
+                labels: holidayRatioData.labels,
+                datasets: [{
+                    data: holidayRatioData.values,
+                    backgroundColor: ['#ff6384', '#36a2eb']
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: { legend: { position: 'top' } }
+            }
+        });
+
+        // Biểu đồ số lượng bán theo ngày lễ (Bar Chart)
+        new Chart(document.getElementById('quantityByHolidayChart'), {
+            type: 'bar',
+            data: {
+                labels: quantityByHolidayData.labels,
+                datasets: [{
+                    label: 'Số lượng bán',
+                    data: quantityByHolidayData.quantities,
+                    backgroundColor: '#36a2eb'
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                scales: {
+                    y: { beginAtZero: true, title: { display: true, text: 'Số lượng bán' } }
+                }
+            }
+        });
+
+        // Biểu đồ tỷ lệ bán chạy theo ngày lễ (Pie Chart)
+        new Chart(document.getElementById('bestsellerRateChart'), {
+            type: 'pie',
+            data: {
+                labels: bestsellerRateData.labels,
+                datasets: [{
+                    data: bestsellerRateData.rates,
+                    backgroundColor: ['#ff6384', '#36a2eb', '#ffce56']
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: { legend: { position: 'top' } }
+            }
+        });
+
+        // Biểu đồ hồi quy tuyến tính (Scatter Chart)
+        if (!regressionData.error) {
+            new Chart(document.getElementById('regressionChart'), {
+                type: 'scatter',
+                data: {
+                    labels: regressionData.labels,
+                    datasets: [
+                        {
+                            label: 'Thực tế',
+                            data: regressionData.actual.map((y, i) => ({ x: i, y: y })),
+                            backgroundColor: '#36a2eb'
+                        },
+                        {
+                            label: 'Dự đoán',
+                            data: regressionData.predicted.map((y, i) => ({ x: i, y: y })),
+                            backgroundColor: '#ff6384'
+                        }
+                    ]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    scales: {
+                        x: { title: { display: true, text: 'Ngày' } },
+                        y: { title: { display: true, text: 'Số lượng bán' } }
+                    }
+                }
+            });
+        }
+    </script>
+</body>
+</html>

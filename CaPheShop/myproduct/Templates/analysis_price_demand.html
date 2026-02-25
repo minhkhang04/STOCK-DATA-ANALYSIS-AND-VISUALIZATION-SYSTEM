@@ -1,0 +1,164 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Phân tích mối quan hệ giá và nhu cầu</title>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;600&display=swap');
+
+    body {
+      font-family: 'Inter', Arial, sans-serif;
+      margin: 0;
+      background: linear-gradient(135deg, #f0f4ff, #d9e4ff);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 40px 20px;
+      color: #2e3a59;
+    }
+
+    h1 {
+      font-weight: 600;
+      font-size: 2.4rem;
+      margin-bottom: 40px;
+      color: #1a237e;
+      text-align: center;
+      text-shadow: 1px 1px 3px rgba(0,0,0,0.1);
+    }
+
+    .result-container {
+      background: #ffffff;
+      border-radius: 16px;
+      box-shadow: 0 8px 24px rgba(26, 35, 126, 0.12);
+      max-width: 720px;
+      width: 100%;
+      padding: 30px 40px;
+      transition: box-shadow 0.3s ease;
+    }
+    .result-container:hover {
+      box-shadow: 0 12px 32px rgba(26, 35, 126, 0.2);
+    }
+
+    .result-header {
+      font-size: 1.8rem;
+      font-weight: 600;
+      color: #283593;
+      margin-bottom: 25px;
+      border-bottom: 2px solid #3f51b5;
+      padding-bottom: 8px;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .result-header::before {
+      content: "📊";
+      font-size: 1.8rem;
+    }
+
+    .summary {
+      font-size: 1.25rem;
+      line-height: 1.6;
+      margin-bottom: 30px;
+      padding-left: 12px;
+      border-left: 4px solid transparent;
+      font-weight: 500;
+      user-select: text;
+    }
+
+    /* Khi có ảnh hưởng */
+    .summary.significant {
+      color: #2e7d32; /* xanh lá */
+      border-color: #66bb6a;
+      background: #e8f5e9;
+      border-radius: 6px;
+    }
+    /* Khi không có ảnh hưởng */
+    .summary.not-significant {
+      color: #c62828; /* đỏ */
+      border-color: #ef9a9a;
+      background: #ffebee;
+      border-radius: 6px;
+    }
+
+    .details {
+      background-color: #f5f7fa;
+      border-radius: 8px;
+      font-family: 'Courier New', Courier, monospace;
+      padding: 20px;
+      font-size: 1rem;
+      line-height: 1.5;
+      color: #444;
+      max-height: 280px;
+      overflow-y: auto;
+      box-shadow: inset 0 0 10px rgba(0,0,0,0.05);
+      white-space: pre-wrap;
+      user-select: text;
+    }
+
+    .error-message {
+      font-size: 1.2rem;
+      color: #b71c1c;
+      background: #ffcdd2;
+      max-width: 480px;
+      text-align: center;
+      padding: 20px 30px;
+      border-radius: 12px;
+      box-shadow: 0 4px 10px rgba(183, 28, 28, 0.2);
+      user-select: none;
+    }
+
+    .info-note {
+      font-size: 0.95rem;
+      color: #555;
+      margin-top: -20px;
+      margin-bottom: 30px;
+      font-style: italic;
+      user-select: none;
+    }
+
+    /* Responsive */
+    @media (max-width: 480px) {
+      .result-container {
+        padding: 20px 24px;
+      }
+      h1 {
+        font-size: 1.8rem;
+      }
+      .result-header {
+        font-size: 1.4rem;
+      }
+      .summary {
+        font-size: 1.1rem;
+      }
+    }
+  </style>
+</head>
+<body>
+  <h1>Phân tích mối quan hệ giá và nhu cầu</h1>
+  {% if result %}
+  <div class="result-container">
+    <div class="result-header">Kết quả phân tích</div>
+    <div class="summary {% if result.significant %}significant{% else %}not-significant{% endif %}">
+      {% if result.significant %}
+        ✔️ <strong>Giá có ảnh hưởng {{ result.direction }}</strong> đến nhu cầu.<br>
+        Hệ số ảnh hưởng (coef): <strong>{{ result.price_coef }}</strong><br>
+        Giá trị p (p-value): <strong>{{ result.p_value }}</strong> (giá trị nhỏ hơn 0.05 cho thấy ảnh hưởng có ý nghĩa thống kê)
+      {% else %}
+        ❌ <strong>Giá KHÔNG có ảnh hưởng đáng kể</strong> đến nhu cầu.<br>
+        Giá trị p (p-value): <strong>{{ result.p_value }}</strong> (giá trị lớn hơn 0.05 cho thấy không đủ bằng chứng ảnh hưởng)
+      {% endif %}
+    </div>
+    <div class="info-note">
+      * Hệ số ảnh hưởng cho biết mức độ tác động của giá lên nhu cầu.<br>
+      * Giá trị p dùng để kiểm định ý nghĩa của kết quả phân tích.
+    </div>
+    <div class="details">{{ result.summary|safe }}</div>
+  </div>
+  {% else %}
+  <div class="error-message">Không có dữ liệu phân tích.</div>
+  {% endif %}
+</body>
+</html>

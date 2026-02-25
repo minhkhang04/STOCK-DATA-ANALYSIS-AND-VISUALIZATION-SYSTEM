@@ -1,0 +1,97 @@
+{% if analysis_key == 'elasticity' %}
+    <style>
+        .analysis-container {
+            max-width: 1000px;
+            margin: 30px auto;
+            background-color: #f9fafc;
+            padding: 20px;
+            border-radius: 12px;
+            box-shadow: 0 4px 10px rgba(0, 0, 0, 0.1);
+        }
+
+        .analysis-container h2 {
+            text-align: center;
+            font-size: 1.8rem;
+            color: #007bff;
+            font-weight: bold;
+            margin-bottom: 20px;
+        }
+
+        .analysis-table {
+            width: 100%;
+            border-collapse: collapse;
+            border-radius: 10px;
+            overflow: hidden;
+        }
+
+        .analysis-table thead {
+            background-color: #007bff;
+            color: white;
+            text-transform: uppercase;
+            font-size: 0.95rem;
+        }
+
+        .analysis-table th, .analysis-table td {
+            padding: 12px 15px;
+            text-align: center;
+        }
+
+        .analysis-table tbody tr:nth-child(even) {
+            background-color: #f2f6fc;
+        }
+
+        .analysis-table tbody tr:hover {
+            background-color: #e6f0ff;
+        }
+
+        .analysis-table td.positive {
+            color: green;
+            font-weight: bold;
+        }
+
+        .analysis-table td.negative {
+            color: red;
+            font-weight: bold;
+        }
+
+        .analysis-table td.neutral {
+            color: gray;
+        }
+    </style>
+
+    <div class="analysis-container">
+        <h2>Thống kê thay đổi về giá theo Tháng</h2>
+        <table class="analysis-table">
+            <thead>
+                <tr>
+                    <th>Tháng</th>
+                    <th>Giá trung bình</th>
+                    <th>Số lượng bán</th>
+                    <!-- <th>%Δ Giá</th>
+                    <th>%Δ Số lượng</th> -->
+                    <!-- <th>Co giãn giá</th> -->
+                    <th>Doanh thu</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for row in result %}
+                <tr>
+                    <td>{{ row.YEAR_MONTH }}</td>
+                    <td>{{ row.PRICE|floatformat:2 }}</td>
+                    <td>{{ row.QUANTITY }}</td>
+                    <!-- <td class="{% if row.delta_price > 0 %}positive{% elif row.delta_price < 0 %}negative{% else %}neutral{% endif %}">
+                        {{ row.delta_price|floatformat:2 }}
+                    </td>
+                    <td class="{% if row.delta_quantity > 0 %}positive{% elif row.delta_quantity < 0 %}negative{% else %}neutral{% endif %}">
+                        {{ row.delta_quantity|floatformat:2 }}
+                    </td> -->
+                    <!-- <td class="{% if row.price_elasticity > 0 %}positive{% elif row.price_elasticity < 0 %}negative{% else %}neutral{% endif %}">
+                        {{ row.price_elasticity|floatformat:2 }}
+                    </td> -->
+                    <td>{{ row.REVENUE|floatformat:2 }}</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+{% endif %}

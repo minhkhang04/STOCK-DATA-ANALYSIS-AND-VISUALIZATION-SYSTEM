@@ -1,0 +1,230 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Phân tích giá tối ưu</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            margin: 20px;
+            background-color: #f4f4f9;
+        }
+        h1 {
+            text-align: center;
+            color: #333;
+        }
+        .product-container {
+            margin: 20px 0;
+            padding: 20px;
+            background-color: white;
+            border-radius: 8px;
+            box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+        }
+        .product-header {
+            font-size: 1.5em;
+            color: #2c3e50;
+            margin-bottom: 10px;
+        }
+        .optimal-price {
+            font-size: 1.2em;
+            color: #e74c3c;
+            margin-bottom: 20px;
+        }
+        .chart-container {
+            max-width: 600px;
+            margin: 0 auto;
+        }
+        canvas {
+            margin-bottom: 20px;
+        }
+        .error-message {
+            color: #e74c3c;
+            text-align: center;
+        }
+    </style>
+</head>
+<body>
+    <h1>Phân tích giá tối ưu sản phẩm</h1>
+    {% if result %}
+        {% for product in result %}
+        <div class="product-container">
+            <div class="product-header">Sản phẩm: {{ product.SELL_ID|safe }}</div>
+            <div class="optimal-price">Giá tối ưu: {{ product.optimal_price|floatformat:2 }}</div>
+            <div class="chart-container">
+                <canvas id="demandChart-{{ forloop.counter0 }}"></canvas> <!-- Sử dụng counter0 để bắt đầu từ 0 -->
+            </div>
+            <div class="chart-container">
+                <canvas id="profitChart-{{ forloop.counter0 }}"></canvas>
+            </div>
+        </div>
+        <script>
+            // Dữ liệu cho sản phẩm {{ product.SELL_ID|safe }}
+            const productData_{{ forloop.counter0 }} = {
+                priceRange: {{ product.price_range|safe|default:'[]' }},
+                demandPred: {{ product.demand_pred|safe|default:'[]' }},
+                profitPred: {{ product.profit_pred|safe|default:'[]' }},
+                realPrices: {{ product.real_prices|safe|default:'[]' }},
+                realQuantities: {{ product.real_quantities|safe|default:'[]' }},
+                optimalPrice: {{ product.optimal_price|default:'0' }}
+            };
+
+            // Hàm tìm giá trị tại giá tối ưu
+            function getValueAtOptimalPrice(priceRange, values, optimalPrice) {
+                if (!Array.isArray(priceRange) || !Array.isArray(values) || priceRange.length === 0 || values.length === 0) {
+                    return 0;
+                }
+                let closestIndex = 0;
+                let minDiff = Math.abs(priceRange[0] - optimalPrice);
+                for (let i = 1; i < priceRange.length; i++) {
+                    let diff = Math.abs(priceRange[i] - optimalPrice);
+                    if (diff < minDiff) {
+                        minDiff = diff;
+                        closestIndex = i;
+                    }
+                }
+                return values[closestIndex] || 0;
+            }
+
+            // Chuẩn bị dữ liệu cho biểu đồ Nhu cầu
+            let demandChartData_{{ forloop.counter0 }} = [];
+            let realData_{{ forloop.counter0 }} = [];
+            let optimalPriceData_{{ forloop.counter0 }} = [];
+
+            if (productData_{{ forloop.counter0 }}.priceRange.length > 0 && productData_{{ forloop.counter0 }}.demandPred.length > 0) {
+                demandChartData_{{ forloop.counter0 }} = productData_{{ forloop.counter0 }}.priceRange.map((x, i) => ({
+                    x: x,
+                    y: productData_{{ forloop.counter0 }}.demandPred[i]
+                }));
+            }
+
+            if (productData_{{ forloop.counter0 }}.realPrices.length > 0 && productData_{{ forloop.counter0 }}.realQuantities.length > 0) {
+                realData_{{ forloop.counter0 }} = productData_{{ forloop.counter0 }}.realPrices.map((x, i) => ({
+                    x: x,
+                    y: productData_{{ forloop.counter0 }}.realQuantities[i]
+                }));
+            }
+
+            const optimalY_{{ forloop.counter0 }} = getValueAtOptimalPrice(
+                productData_{{ forloop.counter0 }}.priceRange,
+                productData_{{ forloop.counter0 }}.demandPred,
+                productData_{{ forloop.counter0 }}.optimalPrice
+            );
+            optimalPriceData_{{ forloop.counter0 }} = [{
+                x: productData_{{ forloop.counter0 }}.optimalPrice,
+                y: optimalY_{{ forloop.counter0 }}
+            }];
+
+            // Vẽ biểu đồ Nhu cầu
+            if (demandChartData_{{ forloop.counter0 }}.length > 0) {
+                new Chart(document.getElementById('demandChart-{{ forloop.counter0 }}'), {
+                    type: 'scatter',
+                    data: {
+                        datasets: [
+                            {
+                                label: 'Dự đoán nhu cầu',
+                                data: demandChartData_{{ forloop.counter0 }},
+                                borderColor: '#3498db',
+                                showLine: true,
+                                fill: false,
+                                tension: 0.4
+                            },
+                            {
+                                label: 'Dữ liệu thực tế',
+                                data: realData_{{ forloop.counter0 }},
+                                backgroundColor: '#e74c3c',
+                                pointRadius: 5,
+                                showLine: false
+                            },
+                            {
+                                label: 'Giá tối ưu',
+                                data: optimalPriceData_{{ forloop.counter0 }},
+                                backgroundColor: '#2ecc71',
+                                pointRadius: 8,
+                                showLine: false
+                            }
+                        ]
+                    },
+                    options: {
+                        responsive: true,
+                        plugins: {
+                            title: { display: true, text: 'Nhu cầu theo giá - Sản phẩm {{ product.SELL_ID|safe }}' }
+                        },
+                        scales: {
+                            x: { title: { display: true, text: 'Giá' } },
+                            y: { title: { display: true, text: 'Số lượng' } }
+                        }
+                    }
+                });
+            } else {
+                console.error('Không có dữ liệu hợp lệ để vẽ biểu đồ nhu cầu cho sản phẩm {{ product.SELL_ID|safe }}');
+            }
+
+            // Chuẩn bị dữ liệu cho biểu đồ Lợi nhuận
+            let profitChartData_{{ forloop.counter0 }} = [];
+            let optimalProfitData_{{ forloop.counter0 }} = [];
+
+            if (productData_{{ forloop.counter0 }}.priceRange.length > 0 && productData_{{ forloop.counter0 }}.profitPred.length > 0) {
+                profitChartData_{{ forloop.counter0 }} = productData_{{ forloop.counter0 }}.priceRange.map((x, i) => ({
+                    x: x,
+                    y: productData_{{ forloop.counter0 }}.profitPred[i]
+                }));
+            }
+
+            const optimalProfitY_{{ forloop.counter0 }} = getValueAtOptimalPrice(
+                productData_{{ forloop.counter0 }}.priceRange,
+                productData_{{ forloop.counter0 }}.profitPred,
+                productData_{{ forloop.counter0 }}.optimalPrice
+            );
+            optimalProfitData_{{ forloop.counter0 }} = [{
+                x: productData_{{ forloop.counter0 }}.optimalPrice,
+                y: optimalProfitY_{{ forloop.counter0 }}
+            }];
+
+            // Vẽ biểu đồ Lợi nhuận
+            if (profitChartData_{{ forloop.counter0 }}.length > 0) {
+                new Chart(document.getElementById('profitChart-{{ forloop.counter0 }}'), {
+                    type: 'scatter',
+                    data: {
+                        datasets: [
+                            {
+                                label: 'Dự đoán lợi nhuận',
+                                data: profitChartData_{{ forloop.counter0 }},
+                                borderColor: '#9b59b6',
+                                showLine: true,
+                                fill: false,
+                                tension: 0.4
+                            },
+                            {
+                                label: 'Giá tối ưu',
+                                data: optimalProfitData_{{ forloop.counter0 }},
+                                backgroundColor: '#2ecc71',
+                                pointRadius: 8,
+                                showLine: false
+                            }
+                        ]
+                    },
+                    options: {
+                        responsive: true,
+                        plugins: {
+                            title: { display: true, text: 'Lợi nhuận theo giá - Sản phẩm {{ product.SELL_ID|safe }}' }
+                        },
+                        scales: {
+                            x: { title: { display: true, text: 'Giá' } },
+                            y: { title: { display: true, text: 'Lợi nhuận' } }
+                        }
+                    }
+                });
+            } else {
+                console.error('Không có dữ liệu hợp lệ để vẽ biểu đồ lợi nhuận cho sản phẩm {{ product.SELL_ID|safe }}');
+            }
+        </script>
+        {% empty %}
+        <div class="error-message">Không có dữ liệu phân tích giá tối ưu.</div>
+        {% endfor %}
+    {% else %}
+    <div class="error-message">Không tìm thấy kết quả phân tích.</div>
+    {% endif %}
+</body>
+</html>

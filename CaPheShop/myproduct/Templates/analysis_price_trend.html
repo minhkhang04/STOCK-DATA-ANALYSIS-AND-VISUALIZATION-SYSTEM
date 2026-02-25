@@ -1,0 +1,117 @@
+<h2>Phân tích xu hướng thay đổi giá theo thời gian</h2>
+<p>{{ result.trend_text }}</p>
+
+<canvas id="priceTrendChart" width="900" height="450"></canvas>
+
+<!-- Chart.js core -->
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<!-- date adapter để xử lý trục thời gian -->
+<script src="https://cdn.jsdelivr.net/npm/chartjs-adapter-date-fns@2.0.0/dist/chartjs-adapter-date-fns.bundle.min.js"></script>
+
+<!-- Nhúng dữ liệu JSON an toàn bằng json_script -->
+{{ result.daily_price_data.dates|json_script:"dates-data" }}
+{{ result.daily_price_data.prices|json_script:"prices-data" }}
+
+<script>
+  // Lấy dữ liệu JSON từ element script ẩn
+  const labels = JSON.parse(document.getElementById('dates-data').textContent);
+  const prices = JSON.parse(document.getElementById('prices-data').textContent);
+
+  const ctx = document.getElementById('priceTrendChart').getContext('2d');
+
+  const data = {
+    labels: labels,
+    datasets: [{
+      label: 'Giá trung bình hàng ngày',
+      data: prices,
+      borderColor: '#007bff',               // Màu xanh bootstrap
+      backgroundColor: 'rgba(0,123,255,0.2)', // Màu nền dưới đường (fill)
+      fill: true,
+      tension: 0.4,                        // Đường cong mềm mại
+      pointRadius: 5,
+      pointHoverRadius: 7,
+      borderWidth: 3,
+      pointBackgroundColor: '#0056b3',
+      hoverBorderWidth: 4,
+      hoverBackgroundColor: '#cce5ff'
+    }]
+  };
+
+  const config = {
+    type: 'line',
+    data: data,
+    options: {
+      responsive: true,
+      interaction: {
+        mode: 'nearest',
+        intersect: false
+      },
+      plugins: {
+        title: {
+          display: true,
+          text: 'Xu hướng Giá Trung Bình theo Thời Gian',
+          font: {
+            size: 22,
+            weight: 'bold'
+          },
+          padding: {
+            top: 10,
+            bottom: 30
+          }
+        },
+        legend: {
+          display: true,
+          position: 'top',
+          labels: {
+            font: {
+              size: 16
+            }
+          }
+        },
+        tooltip: {
+          enabled: true,
+          mode: 'nearest',
+          intersect: false,
+          callbacks: {
+            label: function(context) {
+              return 'Giá: ' + context.parsed.y.toLocaleString() + ' VNĐ';
+            }
+          }
+        }
+      },
+      scales: {
+        x: {
+          type: 'time',
+          time: {
+            unit: 'day',
+            tooltipFormat: 'dd MMM yyyy',
+            displayFormats: {
+              day: 'dd MMM'
+            }
+          },
+          title: {
+            display: true,
+            text: 'Ngày',
+            font: { size: 18, weight: 'bold' }
+          },
+          grid: {
+            color: '#eee'
+          }
+        },
+        y: {
+          beginAtZero: false,
+          title: {
+            display: true,
+            text: 'Giá trung bình (VNĐ)',
+            font: { size: 18, weight: 'bold' }
+          },
+          grid: {
+            color: '#eee'
+          }
+        }
+      }
+    }
+  };
+
+  new Chart(ctx, config);
+</script>
